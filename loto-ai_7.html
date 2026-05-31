@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LOTO AI — 集計・分析システム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f2ede3;
+    --paper-2: #e8e1d1;
+    --accent: #c41e3a;
+    --gold: #b8893a;
+    --line: #1a1a1a;
+    --muted: #6b6257;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Noto Serif JP', 'Bodoni Moda', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(196,30,58,0.04), transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(184,137,58,0.05), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+    opacity: 0.12;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    z-index: 1;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 2;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+  }
+
+  /* ========== MASTHEAD ========== */
+  header.masthead {
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 16px 0 20px;
+    margin-bottom: 32px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .meta-left, .meta-right {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .meta-right { text-align: right; }
+
+  .title-block { text-align: center; }
+
+  .title-block .kanji {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.8em;
+    padding-left: 0.8em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .title-block h1 {
+    font-family: 'Bodoni Moda', serif;
+    font-weight: 900;
+    font-size: clamp(40px, 7vw, 78px);
+    letter-spacing: -0.02em;
+    line-height: 0.95;
+    font-style: italic;
+  }
+
+  .title-block .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+
+  /* ========== MODE SWITCHER ========== */
+  .mode-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    border-bottom: 1px dashed var(--ink);
+    padding-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .mode-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .mode-btn {
+    font-family: 'Bodoni Moda', serif;
+    font-weight: 700;
+    font-style: italic;
+    font-size: 20px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 12px;
+    transition: all 0.25s ease;
+    position: relative;
+  }
+
+  .mode-btn.active { color: var(--ink); }
+  .mode-btn.active::after {
+    content: "";
+    position: absolute;
+    left: 10%; right: 10%;
+    bottom: -3px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .mode-btn:hover { color: var(--ink); }
+
+  .mode-divider {
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 18px;
+  }
+
+  /* ========== DATA INPUT ========== */
+  .data-section {
+    margin-bottom: 36px;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+  .section-head h2 {
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 24px;
+  }
+  .section-jp {
+    margin-left: auto;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+  }
+
+  .data-hint {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+  .data-hint code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--paper-2);
+    padding: 1px 6px;
+    border: 1px solid rgba(26,26,26,0.2);
+    font-size: 11px;
+  }
+
+  textarea.data-input {
+    width: 100%;
+    min-height: 120px;
+    background: var(--paper-2);
+    border: 1px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink);
+    resize: vertical;
+    border-radius: 0;
+  }
+  textarea.data-input:focus {
+    outline: none;
+    box-shadow: 4px 4px 0 var(--accent);
+  }
+
+  .data-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 10px 22px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+    transform: translate(-2px,-2px);
+    box-shadow: 4px 4px 0 rgba(10,10,10,0.25);
+  }
+  .btn-primary:active { transform: translate(0,0); box-shadow: none; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--muted);
+    font-size: 13px;
+    padding: 9px 16px;
+  }
+  .btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+
+  .parse-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .parse-status .ok { color: var(--accent); font-weight: 700; }
+  .parse-status .err { color: #8a1010; font-weight: 700; }
+
+  /* ========== MAIN GRID ========== */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; gap: 32px; }
+  }
+
+  /* ========== FREQUENCY PANEL ========== */
+  .freq-box {
+    padding: 20px;
+    background: var(--paper-2);
+    border: 1px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .freq-legend {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .freq-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .freq-grid.digits { grid-template-columns: repeat(5, 1fr); }
+  @media (max-width: 480px) {
+    .freq-grid { grid-template-columns: repeat(6, 1fr); }
+    .freq-grid.digits { grid-template-columns: repeat(5, 1fr); }
+  }
+  .freq-cell {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    position: relative;
+    transition: transform 0.2s;
+  }
+  .freq-cell:hover { transform: scale(1.08); z-index: 5; }
+  .freq-cell .n {
+    font-family: 'Bodoni Moda', serif;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .freq-cell .c {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .freq-cell[data-heat="5"] { background: var(--accent); color: var(--paper); }
+  .freq-cell[data-heat="5"] .c { color: rgba(242,237,227,0.7); }
+  .freq-cell[data-heat="4"] { background: rgba(196,30,58,0.55); }
+  .freq-cell[data-heat="3"] { background: rgba(196,30,58,0.3); }
+  .freq-cell[data-heat="2"] { background: rgba(196,30,58,0.15); }
+  .freq-cell[data-heat="1"] { background: var(--paper); }
+
+  .empty-freq {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 0;
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* ========== ANALYSIS PANEL ========== */
+  .analysis-box {
+    padding: 0;
+  }
+  .ana-block {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 6px 6px 0 var(--accent);
+  }
+  .ana-block h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(242,237,227,0.2);
+    padding-bottom: 8px;
+  }
+  .ana-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .ana-row .label {
+    font-family: 'Noto Serif JP', serif;
+    color: rgba(242,237,227,0.7);
+  }
+  .ana-row .val {
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .ana-row .val.accent { color: var(--gold); }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+  .bar-row .bl { min-width: 56px; color: rgba(242,237,227,0.7); }
+  .bar-track {
+    flex: 1;
+    height: 14px;
+    background: rgba(242,237,227,0.1);
+    position: relative;
+  }
+  .bar-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+  .bar-row .bv { min-width: 36px; text-align: right; color: var(--gold); }
+
+  /* ========== GENERATOR (おまけ) ========== */
+  .gen-row {
+    margin-top: 8px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .gen-row select {
+    background: transparent;
+    border: 1px solid var(--paper);
+    color: var(--paper);
+    padding: 6px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .gen-row select option { color: var(--ink); }
+  .gen-btn {
+    margin-left: auto;
+    background: var(--accent);
+    color: var(--paper);
+    border: none;
+    padding: 10px 20px;
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .gen-btn:hover { background: var(--paper); color: var(--accent); }
+  .gen-results {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ticket {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: rgba(242,237,227,0.06);
+    border-left: 3px solid var(--gold);
+    animation: slideIn 0.4s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .ticket-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--gold);
+    letter-spacing: 0.1em; min-width: 30px;
+  }
+  .balls { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .ball {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bodoni Moda', serif; font-weight: 700;
+    font-size: 14px; background: var(--paper); color: var(--ink);
+  }
+  .ball.hot { background: var(--accent); color: var(--paper); }
+  .ball.sq { border-radius: 4px; background: var(--gold); color: var(--ink); }
+
+  /* ========== STATS BAR ========== */
+  .stats-bar {
+    margin-top: 40px;
+    padding: 18px 24px;
+    border-top: 3px double var(--ink);
+    border-bottom: 3px double var(--ink);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+  @media (max-width: 640px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  }
+  .stat { text-align: center; }
+  .stat-val {
+    font-family: 'Bodoni Moda', serif;
+    font-style: italic; font-weight: 700;
+    font-size: 26px; color: var(--accent);
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ========== NOTE ========== */
+  .truth-note {
+    margin-top: 32px;
+    padding: 18px 22px;
+    background: var(--paper-2);
+    border-left: 4px solid var(--gold);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13px;
+    line-height: 1.85;
+    color: var(--ink);
+  }
+  .truth-note strong { color: var(--accent); }
+
+  footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  footer .disclaimer {
+    font-family: 'Noto Serif JP', serif;
+    text-transform: none;
+    letter-spacing: 0.05em;
+    font-style: italic;
+  }
+
+  .ornament {
+    text-align: center;
+    font-family: 'Bodoni Moda', serif;
+    color: var(--accent);
+    letter-spacing: 1em;
+    padding-left: 1em;
+    margin: 8px 0 0;
+    font-size: 14px;
+  }
+
+  .section-head.dark { border-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- MASTHEAD -->
+  <header class="masthead">
+    <div class="meta-left">
+      VOL. 02<br>
+      <span id="today">—</span>
+    </div>
+    <div class="title-block">
+      <div class="kanji">集 計 分 析</div>
+      <h1>LOTO AI</h1>
+      <div class="sub">Frequency &amp; Statistics Engine</div>
+    </div>
+    <div class="meta-right">
+      No. <span id="session">0000</span><br>
+      自作・集計システム
+    </div>
+  </header>
+
+  <div class="ornament">✦ ◆ ✦</div>
+
+  <!-- MODE ROW -->
+  <div class="mode-row" style="margin-top:24px;">
+    <span class="mode-label">くじ種別 / Type</span>
+    <button class="mode-btn active" data-mode="loto6">LOTO 6</button>
+    <span class="mode-divider">/</span>
+    <button class="mode-btn" data-mode="loto7">LOTO 7</button>
+    <span class="mode-divider">/</span>
+    <button class="mode-btn" data-mode="numbers3">NUMBERS 3</button>
+    <span class="mode-divider">/</span>
+    <button class="mode-btn" data-mode="numbers4">NUMBERS 4</button>
+    <span style="margin-left:auto; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:0.15em;">
+      取込件数: <span id="data-count" style="color:var(--accent);">0</span>
+    </span>
+  </div>
+
+  <!-- DATA INPUT -->
+  <section class="data-section">
+    <div class="section-head">
+      <span class="section-num">00 /</span>
+      <h2>Data Input</h2>
+      <span class="section-jp">当 せ ん 結 果 貼 付</span>
+    </div>
+    <div class="data-hint" id="data-hint">
+      過去の当せん結果を、下の欄に貼り付けてください。
+      <strong>1行に1回分</strong>。回号や日付が混じっていても、数字だけ自動で拾います。
+    </div>
+    <textarea class="data-input" id="data-input" spellcheck="false" placeholder="ここに貼り付け…"></textarea>
+    <div class="data-actions">
+      <button class="btn btn-primary" id="analyze-btn">集計する ⟶</button>
+      <button class="btn btn-ghost" id="sample-btn">サンプルを入れる</button>
+      <button class="btn btn-ghost" id="clear-btn">クリア</button>
+      <span class="parse-status" id="parse-status">未取込</span>
+    </div>
+  </section>
+
+  <!-- MAIN LAYOUT -->
+  <div class="layout">
+    <!-- LEFT: FREQUENCY -->
+    <section>
+      <div class="section-head">
+        <span class="section-num">01 /</span>
+        <h2>Frequency</h2>
+        <span class="section-jp">出 現 頻 度</span>
+      </div>
+      <div class="freq-box">
+        <div class="freq-legend">
+          <span>● COLD</span>
+          <span>— 出現回数 / HEAT —</span>
+          <span>HOT ●</span>
+        </div>
+        <div class="freq-grid" id="freq-grid">
+          <div class="empty-freq">データを貼って「集計する」を押してください</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: ANALYSIS -->
+    <section>
+      <div class="section-head">
+        <span class="section-num">02 /</span>
+        <h2>Analysis</h2>
+        <span class="section-jp">統 計 分 析</span>
+      </div>
+      <div class="analysis-box" id="analysis-box">
+        <div class="ana-block">
+          <h3>Summary / 概況</h3>
+          <div class="ana-row"><span class="label">取込回数</span><span class="val" id="a-n">—</span></div>
+          <div class="ana-row"><span class="label">最頻出</span><span class="val accent" id="a-hot">—</span></div>
+          <div class="ana-row"><span class="label">最低頻度</span><span class="val accent" id="a-cold">—</span></div>
+          <div class="ana-row"><span class="label">理論期待回数</span><span class="val" id="a-expect">—</span></div>
+        </div>
+        <div class="ana-block" id="dist-block">
+          <h3>Distribution / 偏りの確認</h3>
+          <div id="dist-rows"></div>
+        </div>
+        <div class="ana-block">
+          <h3>Generator / 買目生成（おまけ）</h3>
+          <div class="gen-row">
+            <select id="gen-count">
+              <option value="1">1 口</option>
+              <option value="3">3 口</option>
+              <option value="5" selected>5 口</option>
+              <option value="10">10 口</option>
+            </select>
+            <select id="gen-weight">
+              <option value="freq">頻度重視</option>
+              <option value="flat" selected>完全ランダム</option>
+            </select>
+            <button class="gen-btn" id="gen-btn">GENERATE</button>
+          </div>
+          <div class="gen-results" id="gen-results"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val" id="s-sum">—</div><div class="stat-label">平均合計値</div></div>
+    <div class="stat"><div class="stat-val" id="s-odd">—</div><div class="stat-label">奇数比率</div></div>
+    <div class="stat"><div class="stat-val" id="s-range">—</div><div class="stat-label">数字範囲</div></div>
+    <div class="stat"><div class="stat-val" id="s-chi">—</div><div class="stat-label">偏り指標 χ²</div></div>
+  </div>
+
+  <!-- TRUTH NOTE -->
+  <div class="truth-note">
+    <strong>このツールについて：</strong>
+    出現頻度や偏りを「集計して見る」のは統計学として正しい作業です。一方で、抽せんは毎回独立した乱数のため、
+    過去の頻度から次回を当てることは原理的にできません（出た数字に次回が引きずられることはありません）。
+    このツールは<strong>当てるための道具ではなく、自分の手でデータを測り、構造を確かめるための道具</strong>です。
+    生成機能はおまけ。χ²（カイ二乗）が小さいほど「きれいな乱数＝偏りなし」を意味します。
+  </div>
+
+  <footer>
+    <span>EDITION — <span id="ed-mode">LOTO 6</span></span>
+    <span class="disclaimer">※ 娯楽・学習目的の集計ツールです。当せんを保証するものではありません。</span>
+    <span>© SELF-MADE ENGINE</span>
+  </footer>
+
+</div>
+
+<script>
+  /* ============================================================
+     設定：4種別
+     loto6/7 は「組合せ型」（1〜N から pick 個、重複なし）
+     numbers3/4 は「桁型」（各桁 0〜9 を独立に、桁数ぶん）
+     ============================================================ */
+  const CONFIG = {
+    loto6:   { kind:'combo',  max:43, pick:6, label:'LOTO 6' },
+    loto7:   { kind:'combo',  max:37, pick:7, label:'LOTO 7' },
+    numbers3:{ kind:'digit',  digits:3, label:'NUMBERS 3' },
+    numbers4:{ kind:'digit',  digits:4, label:'NUMBERS 4' }
+  };
+
+  let currentMode = 'loto6';
+  let parsed = []; // 取り込んだ抽せん結果の配列（各要素は数字配列）
+
+  /* ============================================================
+     データ解析：貼り付けテキストから数字を拾う
+     - 1行 = 1回分
+     - combo型: その行から重複なしで pick 個（範囲1〜max）を拾う
+     - digit型: その行の連続する数字列から digits 桁を拾う
+     ============================================================ */
+  function parseInput(text, mode) {
+    const cfg = CONFIG[mode];
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length);
+    const out = [];
+    let skipped = 0;
+
+    for (const line of lines) {
+      if (cfg.kind === 'combo') {
+        // 行から1〜maxの整数を全部抜く（回号・日付の大きい数や賞金は範囲外として弾く）
+        const nums = (line.match(/\d+/g) || [])
+          .map(Number)
+          .filter(n => n >= 1 && n <= cfg.max);
+        // 重複を除いて先頭から pick 個
+        const uniq = [...new Set(nums)];
+        if (uniq.length >= cfg.pick) {
+          out.push(uniq.slice(0, cfg.pick).sort((a,b)=>a-b));
+        } else {
+          skipped++;
+        }
+      } else {
+        // digit型：行内の数字だけ連結して、最後の digits 桁を当せん数字とみなす
+        // （回号や日付が前にあっても、末尾の3桁/4桁を拾う発想。ただし
+        //  「3桁/4桁だけの行」もそのまま扱えるようにする）
+        const groups = line.match(/\d+/g) || [];
+        if (!groups.length) { skipped++; continue; }
+        // ちょうど digits 桁のかたまりがあれば最優先で採用
+        let pick = groups.find(g => g.length === cfg.digits);
+        if (!pick) {
+          // なければ、全数字を連結して末尾 digits 桁
+          const joined = groups.join('');
+          if (joined.length >= cfg.digits) pick = joined.slice(-cfg.digits);
+        }
+        if (pick && pick.length >= cfg.digits) {
+          const d = pick.slice(-cfg.digits).split('').map(Number);
+          out.push(d);
+        } else {
+          skipped++;
+        }
+      }
+    }
+    return { out, skipped, total: lines.length };
+  }
+
+  /* ============================================================
+     頻度集計
+     combo型: 1〜max の出現回数
+     digit型: 0〜9 の出現回数（全桁合算）
+     ============================================================ */
+  function computeFrequency(mode, data) {
+    const cfg = CONFIG[mode];
+    if (cfg.kind === 'combo') {
+      const freq = new Array(cfg.max + 1).fill(0);
+      data.forEach(draw => draw.forEach(n => freq[n]++));
+      return freq; // index 1..max
+    } else {
+      const freq = new Array(10).fill(0);
+      data.forEach(draw => draw.forEach(d => freq[d]++));
+      return freq; // index 0..9
+    }
+  }
+
+  function heatLevel(count, max) {
+    if (max === 0) return 1;
+    const ratio = count / max;
+    if (ratio >= 0.85) return 5;
+    if (ratio >= 0.65) return 4;
+    if (ratio >= 0.45) return 3;
+    if (ratio >= 0.20) return 2;
+    return 1;
+  }
+
+  /* ============================================================
+     描画：頻度ヒートマップ
+     ============================================================ */
+  function renderFrequency() {
+    const cfg = CONFIG[currentMode];
+    const grid = document.getElementById('freq-grid');
+    grid.className = 'freq-grid' + (cfg.kind === 'digit' ? ' digits' : '');
+    grid.innerHTML = '';
+
+    if (!parsed.length) {
+      grid.innerHTML = '<div class="empty-freq">データを貼って「集計する」を押してください</div>';
+      return;
+    }
+
+    const freq = computeFrequency(currentMode, parsed);
+    if (cfg.kind === 'combo') {
+      const maxCount = Math.max(...freq.slice(1));
+      for (let i = 1; i <= cfg.max; i++) {
+        grid.appendChild(makeCell(i, freq[i], maxCount));
+      }
+    } else {
+      const maxCount = Math.max(...freq);
+      for (let i = 0; i <= 9; i++) {
+        grid.appendChild(makeCell(i, freq[i], maxCount));
+      }
+    }
+  }
+
+  function makeCell(num, count, maxCount) {
+    const cell = document.createElement('div');
+    cell.className = 'freq-cell';
+    cell.dataset.heat = heatLevel(count, maxCount);
+    cell.innerHTML = `<span class="n">${num}</span><span class="c">${count}</span>`;
+    return cell;
+  }
+
+  /* ============================================================
+     統計分析
+     ============================================================ */
+  function renderAnalysis() {
+    const cfg = CONFIG[currentMode];
+    const n = parsed.length;
+    document.getElementById('a-n').textContent = n ? n + ' 回' : '—';
+    document.getElementById('ed-mode').textContent = cfg.label;
+    document.getElementById('data-count').textContent = n;
+
+    if (!n) {
+      ['a-hot','a-cold','a-expect','s-sum','s-odd','s-range','s-chi'].forEach(id=>{
+        document.getElementById(id).textContent = '—';
+      });
+      document.getElementById('dist-rows').innerHTML =
+        '<div class="ana-row"><span class="label">データ未取込</span></div>';
+      return;
+    }
+
+    const freq = computeFrequency(currentMode, parsed);
+    const slots = cfg.kind === 'combo' ? cfg.max : 10;
+    const start = cfg.kind === 'combo' ? 1 : 0;
+    // 1回あたりに出る数字の個数
+    const perDraw = cfg.kind === 'combo' ? cfg.pick : cfg.digits;
+    const totalNums = n * perDraw;
+    const expectPer = totalNums / slots; // 各数字の理論期待出現回数
+
+    // hot / cold
+    let hotI = start, coldI = start;
+    for (let i = start; i < start + slots; i++) {
+      if (freq[i] > freq[hotI]) hotI = i;
+      if (freq[i] < freq[coldI]) coldI = i;
+    }
+    document.getElementById('a-hot').textContent = `${hotI}（${freq[hotI]}回）`;
+    document.getElementById('a-cold').textContent = `${coldI}（${freq[coldI]}回）`;
+    document.getElementById('a-expect').textContent = expectPer.toFixed(1) + '回';
+
+    // 合計値・奇数比・範囲・χ²
+    const sums = parsed.map(d => d.reduce((a,b)=>a+b,0));
+    const avgSum = sums.reduce((a,b)=>a+b,0) / n;
+    let oddCount = 0, numCount = 0;
+    parsed.forEach(d => d.forEach(x => { numCount++; if (x % 2 === 1) oddCount++; }));
+    const oddRatio = (oddCount / numCount * 100);
+
+    // χ²（理論均等との乖離）
+    let chi = 0;
+    for (let i = start; i < start + slots; i++) {
+      const o = freq[i];
+      chi += Math.pow(o - expectPer, 2) / (expectPer || 1);
+    }
+
+    document.getElementById('s-sum').textContent = avgSum.toFixed(1);
+    document.getElementById('s-odd').textContent = oddRatio.toFixed(0) + '%';
+    document.getElementById('s-range').textContent =
+      cfg.kind === 'combo' ? `1–${cfg.max}` : `0–9`;
+    document.getElementById('s-chi').textContent = chi.toFixed(1);
+
+    // Distribution バー（上位5・下位5を表示）
+    const arr = [];
+    for (let i = start; i < start + slots; i++) arr.push({ num:i, c:freq[i] });
+    arr.sort((a,b)=> b.c - a.c);
+    const maxC = arr[0].c || 1;
+    const top = arr.slice(0,5);
+    const bottom = arr.slice(-5).reverse();
+    const rows = [];
+    rows.push(`<div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--gold);margin:4px 0;">▲ 多い</div>`);
+    top.forEach(x => rows.push(barRow(x.num, x.c, maxC)));
+    rows.push(`<div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--gold);margin:8px 0 4px;">▼ 少ない</div>`);
+    bottom.forEach(x => rows.push(barRow(x.num, x.c, maxC)));
+    document.getElementById('dist-rows').innerHTML = rows.join('');
+  }
+
+  function barRow(num, count, maxC) {
+    const pct = maxC ? (count / maxC * 100) : 0;
+    return `<div class="bar-row">
+      <span class="bl">No.${num}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+      <span class="bv">${count}</span>
+    </div>`;
+  }
+
+  /* ============================================================
+     生成（おまけ）
+     ============================================================ */
+  function generate() {
+    const cfg = CONFIG[currentMode];
+    const count = parseInt(document.getElementById('gen-count').value, 10);
+    const weight = document.getElementById('gen-weight').value;
+    const freq = parsed.length ? computeFrequency(currentMode, parsed) : null;
+
+    const tickets = [];
+    for (let t = 0; t < count; t++) {
+      if (cfg.kind === 'combo') {
+        tickets.push(genCombo(cfg, freq, weight));
+      } else {
+        tickets.push(genDigit(cfg, freq, weight));
+      }
+    }
+    renderTickets(tickets, cfg);
+  }
+
+  function genCombo(cfg, freq, weight) {
+    const maxF = freq ? (Math.max(...freq.slice(1)) || 1) : 1;
+    const weights = [];
+    for (let i = 1; i <= cfg.max; i++) {
+      let w = 1;
+      if (weight === 'freq' && freq) w = 1 + (freq[i] / maxF) * 3;
+      weights.push({ n:i, w });
+    }
+    const picked = new Set();
+    while (picked.size < cfg.pick) {
+      const pool = weights.filter(x => !picked.has(x.n));
+      const total = pool.reduce((a,b)=>a+b.w,0);
+      let r = Math.random() * total;
+      for (const item of pool) { r -= item.w; if (r <= 0) { picked.add(item.n); break; } }
+    }
+    return [...picked].sort((a,b)=>a-b);
+  }
+
+  function genDigit(cfg, freq, weight) {
+    const maxF = freq ? (Math.max(...freq) || 1) : 1;
+    const res = [];
+    for (let d = 0; d < cfg.digits; d++) {
+      if (weight === 'freq' && freq) {
+        const weights = [];
+        for (let i = 0; i <= 9; i++) weights.push({ n:i, w: 1 + (freq[i]/maxF)*3 });
+        const total = weights.reduce((a,b)=>a+b.w,0);
+        let r = Math.random() * total;
+        for (const item of weights) { r -= item.w; if (r <= 0) { res.push(item.n); break; } }
+      } else {
+        res.push(Math.floor(Math.random() * 10));
+      }
+    }
+    return res;
+  }
+
+  function renderTickets(tickets, cfg) {
+    const box = document.getElementById('gen-results');
+    box.innerHTML = '';
+    const freq = parsed.length ? computeFrequency(currentMode, parsed) : null;
+    const maxF = freq ? (cfg.kind==='combo' ? Math.max(...freq.slice(1)) : Math.max(...freq)) || 1 : 1;
+
+    tickets.forEach((nums, idx) => {
+      const row = document.createElement('div');
+      row.className = 'ticket';
+      row.style.animationDelay = (idx * 0.05) + 's';
+      const label = document.createElement('span');
+      label.className = 'ticket-num';
+      label.textContent = '№' + String(idx+1).padStart(2,'0');
+      const balls = document.createElement('div');
+      balls.className = 'balls';
+      nums.forEach(n => {
+        const b = document.createElement('div');
+        b.className = 'ball' + (cfg.kind === 'digit' ? ' sq' : '');
+        if (cfg.kind === 'combo' && freq && freq[n]/maxF >= 0.65) b.classList.add('hot');
+        b.textContent = cfg.kind === 'combo' ? String(n).padStart(2,'0') : String(n);
+        balls.appendChild(b);
+      });
+      row.appendChild(label); row.appendChild(balls);
+      box.appendChild(row);
+    });
+  }
+
+  /* ============================================================
+     サンプルデータ（種別ごと）
+     ============================================================ */
+  const SAMPLES = {
+    loto6: `第2100回 2026/05/01  03 11 19 24 31 42  (B:07)
+第2101回 2026/05/05  05 12 18 27 33 40  (B:21)
+第2102回 2026/05/08  01 09 15 22 28 38  (B:14)
+第2103回 2026/05/12  08 14 21 29 35 43  (B:02)
+第2104回 2026/05/15  06 13 19 26 33 40  (B:11)
+第2105回 2026/05/19  02 10 17 23 31 39  (B:05)
+第2106回 2026/05/22  07 12 20 27 34 42  (B:18)
+第2107回 2026/05/26  04 11 16 24 30 38  (B:09)`,
+    loto7: `第600回 2026/05/01  03 08 15 19 24 28 34
+第601回 2026/05/08  01 06 12 17 22 27 31
+第602回 2026/05/15  04 09 14 20 25 30 35
+第603回 2026/05/22  02 07 13 18 23 29 33
+第604回 2026/05/29  05 10 16 21 26 32 36`,
+    numbers3: `第6500回 2026/05/25  742
+第6501回 2026/05/26  118
+第6502回 2026/05/27  936
+第6503回 2026/05/28  405
+第6504回 2026/05/29  673
+第6505回 2026/05/30  281
+第6506回 2026/05/31  590`,
+    numbers4: `第6500回 2026/05/25  7421
+第6501回 2026/05/26  1183
+第6502回 2026/05/27  9360
+第6503回 2026/05/28  4057
+第6504回 2026/05/29  6734
+第6505回 2026/05/30  2815`
+  };
+
+  /* ============================================================
+     イベント
+     ============================================================ */
+  function runAnalyze() {
+    const text = document.getElementById('data-input').value;
+    const { out, skipped, total } = parseInput(text, currentMode);
+    parsed = out;
+    const status = document.getElementById('parse-status');
+    if (!total) {
+      status.innerHTML = '<span class="err">データなし</span>';
+    } else if (!out.length) {
+      status.innerHTML = `<span class="err">取込0件</span>（形式を確認）`;
+    } else {
+      status.innerHTML = `<span class="ok">${out.length}件 取込</span>` +
+        (skipped ? ` / ${skipped}行スキップ` : '');
+    }
+    renderFrequency();
+    renderAnalysis();
+    document.getElementById('gen-results').innerHTML = '';
+  }
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.dataset.mode;
+      const cfg = CONFIG[currentMode];
+      // ヒント文を切り替え
+      const hint = document.getElementById('data-hint');
+      if (cfg.kind === 'combo') {
+        hint.innerHTML = `過去の当せん結果を、下の欄に貼り付けてください。<strong>1行に1回分</strong>、本数字${cfg.pick}個（1〜${cfg.max}）。回号・日付・ボーナス数字が混じっても、範囲内の数字を自動で拾います。`;
+      } else {
+        hint.innerHTML = `過去の当せん結果を、下の欄に貼り付けてください。<strong>1行に1回分</strong>、${cfg.digits}桁の当せん数字。回号・日付が混じっても、${cfg.digits}桁のかたまりを自動で拾います。`;
+      }
+      // 種別が変わったら再集計（同じ貼付テキストを別ルールで読み直す）
+      runAnalyze();
+    });
+  });
+
+  document.getElementById('analyze-btn').addEventListener('click', runAnalyze);
+  document.getElementById('gen-btn').addEventListener('click', generate);
+  document.getElementById('sample-btn').addEventListener('click', () => {
+    document.getElementById('data-input').value = SAMPLES[currentMode];
+    runAnalyze();
+  });
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    document.getElementById('data-input').value = '';
+    parsed = [];
+    document.getElementById('parse-status').textContent = '未取込';
+    renderFrequency();
+    renderAnalysis();
+    document.getElementById('gen-results').innerHTML = '';
+  });
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  (function init(){
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth()+1).padStart(2,'0');
+    const d = String(now.getDate()).padStart(2,'0');
+    document.getElementById('today').textContent = `${y}.${m}.${d}`;
+    document.getElementById('session').textContent = String(Math.floor(Math.random()*9000)+1000);
+    renderFrequency();
+    renderAnalysis();
+  })();
+</script>
+</body>
+</html>
